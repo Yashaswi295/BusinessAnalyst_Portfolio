@@ -1,0 +1,66 @@
+{% extends "base.html" %}
+{% block title %}Roles &amp; access{% endblock %}
+{% block content %}
+{% set YES = '<span class="tick">&#10003;</span>'|safe %}{% set NO = '<span class="dash">&ndash;</span>'|safe %}
+<h1>Roles &amp; access</h1>
+<p class="sub">Five roles, because five different kinds of people use this system and each needs to see and change different things.
+You are signed in as <b>{{ user.role_label }}</b>.</p>
+
+<div class="card tablewrap"><h2>Who is each role?</h2>
+<table>
+  <tr><th>Role</th><th>Typical person</th><th>Sees</th><th>Main job in the system</th></tr>
+  <tr><td><b>Sales Employee</b></td><td>Showroom executive, wholesale salesperson</td><td>Only their own data</td><td>Enters the daily sales report (DSR), records returns, explains a missed target</td></tr>
+  <tr><td><b>Sales Manager</b></td><td>Team lead / showroom manager</td><td>Their own team</td><td>Sets team targets, checks performance, records reasons, creates improvement plans</td></tr>
+  <tr><td><b>Sales Head</b></td><td>Head of sales</td><td>All teams</td><td>Same as a manager for the whole company, plus the product catalog (prices, discount limits, stock)</td></tr>
+  <tr><td><b>Management (view-only)</b></td><td>Owner, director, finance head</td><td>Everything, company-wide</td><td>Reads dashboards and reports to make decisions. <b>Cannot change anything.</b></td></tr>
+  <tr><td><b>Admin</b></td><td>IT / office administrator</td><td>Everything</td><td>Creates and deactivates user accounts, resets passwords, fixes data-entry mistakes</td></tr>
+</table></div>
+
+<div class="grid g2">
+<div class="card"><h2>Sales Manager vs Management &mdash; the difference</h2>
+<table>
+  <tr><th></th><th>Sales Manager</th><th>Management</th></tr>
+  <tr><td>Scope</td><td>Only the employees who report to them</td><td>The whole company</td></tr>
+  <tr><td>Can change data?</td><td>Yes &ndash; targets, reasons, plans, returns for their team</td><td>No &ndash; read-only</td></tr>
+  <tr><td>Purpose</td><td>Run and coach a team day to day</td><td>Monitor results and decide</td></tr>
+  <tr><td>Why separate</td><td colspan="2">The people who review the numbers should not be able to edit them. That keeps the reports trustworthy.</td></tr>
+</table></div>
+
+<div class="card"><h2>Why do we need an Admin?</h2>
+<ul style="margin:0;padding-left:20px">
+  <li><b>Accounts:</b> someone must create logins for new joiners and switch off leavers so ex-employees cannot sign in.</li>
+  <li><b>Passwords:</b> forgotten passwords are reset by Admin, not by sales staff.</li>
+  <li><b>Corrections:</b> only Admin can delete a wrong DSR entry that is not their own.</li>
+  <li><b>Separation of duties:</b> the person managing accounts does not have to be a salesperson, and the Sales Head does not have to spend time on IT chores.</li>
+</ul></div>
+</div>
+
+<div class="card"><h2>Why not just one login for everyone?</h2>
+<ul style="margin:0;padding-left:20px">
+  <li><b>Least access:</b> a salesperson should not see a colleague's numbers or the company's cost prices and margins.</li>
+  <li><b>Accountability:</b> every entry, target and plan is tied to a named person.</li>
+  <li><b>Trust in reports:</b> targets are set by managers, sales are entered by employees, and results are read by management &mdash; no one marks their own homework.</li>
+  <li><b>Small company?</b> The roles can be merged: one person can be both Admin and Sales Head, and the Management role is optional.</li>
+</ul></div>
+
+<div class="card tablewrap"><h2>Permission matrix</h2>
+<table>
+  <tr><th>Action</th><th>Employee</th><th>Manager</th><th>Sales Head</th><th>Management</th><th>Admin</th></tr>
+  {% set rows = [
+    ('Enter DSR (daily sales)', 'Own', NO, NO, NO, NO),
+    ('View dashboards, performance, analysis', 'Own', 'Team', 'All', 'All', 'All'),
+    ('Set monthly / weekly targets', NO, 'Team', 'All', NO, 'All'),
+    ('Record reason for a missed target', 'Own', 'Team', 'All', NO, 'All'),
+    ('Create improvement plans', NO, 'Team', 'All', NO, 'All'),
+    ('Record product returns', 'Own', 'Team', 'All', NO, 'All'),
+    ('See cost price, margin, stock value', NO, YES, YES, YES, YES),
+    ('Slow-moving product report', NO, YES, YES, YES, YES),
+    ('Edit product catalog', NO, NO, YES, NO, YES),
+    ('Create users, reset passwords, deactivate', NO, NO, NO, NO, YES),
+    ('Delete DSR entries', 'Own', NO, NO, NO, 'All'),
+    ('Export performance CSV', 'Own', 'Team', 'All', 'All', 'All'),
+  ] %}
+  {% for r in rows %}<tr><td>{{ r[0] }}</td>
+    {% for c in r[1:] %}<td>{% if c in ['Own','Team','All'] %}<span class="tick">&#10003;</span> <span class="small">{{ c }}</span>{% else %}{{ c }}{% endif %}</td>{% endfor %}</tr>{% endfor %}
+</table></div>
+{% endblock %}

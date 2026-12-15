@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{% block title %}{% endblock %} · Sales Performance</title>
+<link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+{% if user %}
+<nav>
+  {% set ep = request.endpoint %}
+  <span class="brand">Sales Performance</span>
+  <a href="{{ url_for('dashboard') }}" class="{{ 'active' if ep=='dashboard' }}">Dashboard</a>
+  {% if user.role == 'employee' %}
+    <a href="{{ url_for('dsr_new') }}" class="{{ 'active' if ep=='dsr_new' }}">New DSR</a>
+  {% endif %}
+  <a href="{{ url_for('dsr_list') }}" class="{{ 'active' if ep=='dsr_list' }}">DSR</a>
+  {% if user.role in ['manager','head','admin'] %}
+    <a href="{{ url_for('targets') }}" class="{{ 'active' if ep=='targets' }}">Targets</a>
+  {% endif %}
+  <a href="{{ url_for('performance') }}" class="{{ 'active' if ep=='performance' }}">Performance</a>
+  <a href="{{ url_for('improvement') }}" class="{{ 'active' if ep=='improvement' }}">Reasons &amp; Plans</a>
+  <details class="dd">
+    <summary class="{{ 'active' if ep in ['an.product_sales','an.product_detail','an.slow_moving','an.discounts','an.returns','an.return_new'] }}">Analysis &#9662;</summary>
+    <div class="dd-menu">
+      <a href="{{ url_for('an.product_sales') }}">Product sales &amp; best sellers</a>
+      {% if user.role != 'employee' %}<a href="{{ url_for('an.slow_moving') }}">Slow-moving products</a>{% endif %}
+      <a href="{{ url_for('an.discounts') }}">Discount analysis</a>
+      <a href="{{ url_for('an.returns') }}">Return analysis</a>
+    </div>
+  </details>
+  <a href="{{ url_for('an.products') }}" class="{{ 'active' if ep in ['an.products','an.product_new','an.product_edit'] }}">Catalog</a>
+  {% if user.role == 'admin' %}
+    <a href="{{ url_for('employees') }}" class="{{ 'active' if ep=='employees' }}">Users{% if pending_count %} <span class="pill">{{ pending_count }}</span>{% endif %}</a>
+  {% endif %}
+  <span class="spacer"></span>
+  <span class="who">{{ user.name }} · {{ user.role_label }}</span>
+  <a href="{{ url_for('logout') }}">Logout</a>
+</nav>
+{% endif %}
+<main>
+  {% with msgs = get_flashed_messages(with_categories=true) %}
+    {% for cat, m in msgs %}<div class="flash {{ cat }}">{{ m }}</div>{% endfor %}
+  {% endwith %}
+  {% if pending_count and ep != 'employees' %}
+    <div class="flash warn">{{ pending_count }} sign-up request{{ 's' if pending_count != 1 }} waiting for approval.
+      <a href="{{ url_for('employees') }}"><b>Review now</b></a></div>
+  {% endif %}
+  {% block content %}{% endblock %}
+</main>
+{% if user %}<div class="foot"><a href="{{ url_for('roles') }}">Roles &amp; access - who can do what</a></div>{% endif %}
+<script>document.addEventListener('click',function(e){document.querySelectorAll('details.dd[open]').forEach(function(d){if(!d.contains(e.target))d.open=false})})</script>
+</body>
+</html>

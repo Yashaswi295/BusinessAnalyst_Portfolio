@@ -1,0 +1,43 @@
+{% extends "base.html" %}
+{% from "_macros.html" import period_picker, status_badge, progress %}
+{% block title %}Performance{% endblock %}
+{% block content %}
+{% set monthly = view.kind == 'monthly' %}
+<div class="bar">
+  <div class="grow"><h1>Employee Performance</h1>
+    <p class="sub" style="margin:0">Target vs achievement · {{ view.label }}</p></div>
+  {{ period_picker(view, 'performance') }}
+  <a class="btn sec" href="{{ url_for('export_performance', **view.args) }}">Export CSV</a>
+</div>
+<div class="card tablewrap">
+  {% if rows %}
+  <table>
+    <tr><th>Employee</th><th>Channel</th><th class="num">Retail</th><th class="num">Wholesale</th><th class="num">Returns</th><th class="num">Achieved</th>
+        <th class="num">Target</th><th class="num">Gap</th><th style="width:160px">Achievement</th>
+        <th>Status</th>{% if monthly %}<th>Reason</th><th>Plan</th>{% endif %}</tr>
+    {% for r in rows %}
+    <tr>
+      <td>{{ r.user.name }}</td>
+      <td class="muted">{{ 'Retail (Showroom)' if r.channel == 'Retail' else r.channel }}</td>
+      <td class="num">{{ r.retail|inr }}</td><td class="num">{{ r.wholesale|inr }}</td>
+      <td class="num">{{ r.returns|inr if r.returns else '-' }}</td><td class="num"><b>{{ r.achieved|inr }}</b></td>
+      <td class="num">{{ r.target|inr }}{% if not monthly and r.target_source == 'prorated' %}<div class="small">prorated from monthly</div>{% elif not monthly and r.target_source == 'set' %}<div class="small">weekly target</div>{% endif %}</td>
+      <td class="num">{{ r.gap|inr }}</td><td>{{ progress(r.pct) }}</td>
+      <td>{{ status_badge(r.status) }}</td>
+      {% if monthly %}
+      <td>{% if r.reasons %}{{ r.reasons[-1].category }}
+          {% elif r.shortfall %}<a class="btn sm sec" href="{{ url_for('reason_new', month=view.key, user_id=r.user.id) }}">Add reason</a>
+          {% else %}<span class="muted">–</span>{% endif %}</td>
+      <td>{% if r.plans %}{{ r.plans|length }} plan{{ '' if r.plans|length == 1 else 's' }}
+          {% elif r.shortfall and user.role in ['manager','head','admin'] %}
+            <a class="btn sm sec" href="{{ url_for('plan_new', month=view.key, user_id=r.user.id) }}">Add plan</a>
+          {% else %}<span class="muted">–</span>{% endif %}</td>
+      {% endif %}
+    </tr>
+    {% endfor %}
+  </table>
+  {% else %}<div class="empty">No employees to show.</div>{% endif %}
+</div>
+<p class="muted">Retail, wholesale and achieved figures are net of returns recorded in the period. Achievement: &ge;100% Achieved · 80–99% Near target · &lt;80% Below target.
+{% if not monthly %}<br>Weekly view (Monday to Sunday): uses the weekly target if one was set, otherwise the monthly target prorated by days. Reasons and improvement plans are recorded monthly &mdash; switch to Monthly to add them.{% endif %}</p>
+{% endblock %}

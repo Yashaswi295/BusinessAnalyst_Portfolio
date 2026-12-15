@@ -1,0 +1,8 @@
+<script src="{{ url_for('static', filename='chart.umd.js') }}"></script>
+<script>
+const COLORS=['#2457d6','#22a559','#e69a1a','#d8444b','#7b5cd6','#14a3b8','#8a93a6','#c2549b'];
+const inr=v=>'₹'+Number(v).toLocaleString('en-IN');
+const short=v=>v>=1e7?(v/1e7).toFixed(1).replace(/\.0$/,'')+' Cr':v>=1e5?(v/1e5).toFixed(1).replace(/\.0$/,'')+' L':v>=1e3?(v/1e3).toFixed(0)+'k':v;
+const money={ticks:{callback:short}};
+function mk(id,cfg){const el=document.getElementById(id);if(window.Chart&&el)return new Chart(el,cfg)}
+</script>

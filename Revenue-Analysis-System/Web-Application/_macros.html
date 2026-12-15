@@ -1,0 +1,54 @@
+{% macro month_picker(month, endpoint, extra={}) %}
+<form method="get" action="{{ url_for(endpoint) }}" class="inline" style="display:flex;gap:8px;align-items:center">
+  <input type="month" name="month" value="{{ month }}" onchange="this.form.submit()">
+  {% for k, v in extra.items() %}{% if v %}<input type="hidden" name="{{ k }}" value="{{ v }}">{% endif %}{% endfor %}
+  <noscript><button class="btn sm">Go</button></noscript>
+</form>
+{% endmacro %}
+
+{% macro status_badge(status) %}
+  {% set cls = {'Achieved':'b-ok','Near target':'b-warn','Below target':'b-bad'}.get(status,'b-none') %}
+  <span class="badge {{ cls }}">{{ status }}</span>
+{% endmacro %}
+
+{% macro progress(pct) %}
+  {% if pct is none %}<span class="muted">–</span>{% else %}
+  {% set cls = 'ok' if pct >= 100 else ('warn' if pct >= 80 else 'bad') %}
+  <div style="display:flex;align-items:center;gap:8px">
+    <div class="progress {{ cls }}" style="flex:1"><i style="width:{{ [pct,100]|min }}%"></i></div>
+    <span>{{ '%.0f'|format(pct) }}%</span>
+  </div>{% endif %}
+{% endmacro %}
+
+{% macro filter_bar(per, channel, category, keep=[], show_category=True) %}
+<form method="get" class="card filterbar">
+  <div class="chips">
+    {% for key, label in PRESETS %}
+    <a class="chip {{ 'on' if per.p == key }}" href="{{ url_for(request.endpoint, p=key, channel=channel or None, category=(category or None) if show_category else None, slow_days=request.args.get('slow_days'), min_rate=request.args.get('min_rate'), high=request.args.get('high'), **request.view_args) }}">{{ label }}</a>
+    {% endfor %}
+  </div>
+  <div class="fields">
+    <input type="date" name="start" value="{{ per.start }}"> <span class="muted">to</span> <input type="date" name="end" value="{{ per.end }}">
+    <select name="channel"><option value="">All channels</option>{% for c in CHANNELS %}<option {{ 'selected' if c == channel }}>{{ c }}</option>{% endfor %}</select>
+    {% if show_category %}<select name="category"><option value="">All categories</option>{% for c in PRODUCT_CATEGORIES %}<option {{ 'selected' if c == category }}>{{ c }}</option>{% endfor %}</select>{% endif %}
+    {% for k in keep %}{% if request.args.get(k) %}<input type="hidden" name="{{ k }}" value="{{ request.args.get(k) }}">{% endif %}{% endfor %}
+    <button class="btn sm">Apply</button>
+  </div>
+  <div class="small">Showing {{ per.label }} &middot; {{ per.days }} days</div>
+</form>
+{% endmacro %}
+
+{% macro period_picker(view, endpoint) %}
+<div class="viewbar">
+  <div class="seg" title="Weekly view is optional - use Monthly whenever weekly figures do not apply">
+    <a class="{{ 'on' if view.kind == 'monthly' }}" href="{{ url_for(endpoint, view='monthly', month=view.month) }}">Monthly</a>
+    <a class="{{ 'on' if view.kind == 'weekly' }}" href="{{ url_for(endpoint, view='weekly', week=view.week_key) }}">Weekly</a>
+  </div>
+  <form method="get" action="{{ url_for(endpoint) }}" class="inline" style="display:flex;gap:8px;align-items:center">
+    <input type="hidden" name="view" value="{{ view.kind }}">
+    {% if view.kind == 'weekly' %}<input type="week" name="week" value="{{ view.key }}" onchange="this.form.submit()" title="Week (Monday to Sunday), e.g. 2026-W50">
+    {% else %}<input type="month" name="month" value="{{ view.key }}" onchange="this.form.submit()">{% endif %}
+    <noscript><button class="btn sm">Go</button></noscript>
+  </form>
+</div>
+{% endmacro %}

@@ -1,0 +1,73 @@
+{% extends "base.html" %}
+{% from "_macros.html" import period_picker, status_badge, progress %}
+{% block title %}Dashboard{% endblock %}
+{% block content %}
+<div class="bar">
+  <div class="grow">
+    <h1>Dashboard</h1>
+    <p class="sub" style="margin:0">{{ view.label }} · {{ n_emps }} sales employee{{ '' if n_emps == 1 else 's' }} in view</p>
+  </div>
+  {{ period_picker(view, 'dashboard') }}
+  <a class="btn sec" href="{{ url_for('export_performance', **view.args) }}">Export CSV</a>
+</div>
+
+<div class="grid g4">
+  <div class="card kpi"><div class="label">Total target</div><div class="value">{{ kpi.target|inr }}</div></div>
+  <div class="card kpi"><div class="label">Revenue achieved</div><div class="value">{{ kpi.achieved|inr }}</div>
+    <div class="note">Retail {{ kpi.retail|inr }} · Wholesale {{ kpi.wholesale|inr }}</div>
+    <div class="note">Net of {{ kpi.returns|inr }} returns</div></div>
+  <div class="card kpi"><div class="label">Achievement</div>
+    <div class="value">{{ '%.1f'|format(kpi.pct) ~ '%' if kpi.pct is not none else '–' }}</div>
+    <div class="note">Gap to target {{ kpi.gap|inr }}</div></div>
+  <div class="card kpi"><div class="label">Target met / below</div>
+    <div class="value">{{ kpi.met }} / {{ kpi.below }}</div>
+    <div class="note">{% if view.kind == 'monthly' %}{{ kpi.pending_reasons }} shortfall(s) without a reason{% else %}this week only{% endif %}</div></div>
+</div>
+
+<div class="grid g2">
+  <div class="card"><h2>Cumulative revenue vs target</h2><div class="chartbox"><canvas id="cCum"></canvas></div></div>
+  <div class="card"><h2>Daily revenue</h2><div class="chartbox"><canvas id="cDaily"></canvas></div></div>
+  <div class="card"><h2>Target vs achieved by employee</h2><div class="chartbox"><canvas id="cEmp"></canvas></div></div>
+  <div class="card"><h2>Revenue by product category</h2><div class="chartbox"><canvas id="cCat"></canvas></div></div>
+</div>
+
+<div class="card">
+  <h2>Leaderboard</h2>
+  {% if ranked %}
+  <div class="tablewrap"><table>
+    <tr><th>#</th><th>Employee</th><th class="num">Target</th><th class="num">Achieved</th><th style="width:200px">Achievement</th><th>Status</th></tr>
+    {% for r in ranked %}
+    <tr><td>{{ loop.index }}</td><td>{{ r.user.name }}</td>
+      <td class="num">{{ r.target|inr }}</td><td class="num">{{ r.achieved|inr }}</td>
+      <td>{{ progress(r.pct) }}</td><td>{{ status_badge(r.status) }}</td></tr>
+    {% endfor %}
+  </table></div>
+  {% else %}<div class="empty">No targets set for this month yet.</div>{% endif %}
+</div>
+
+<script src="{{ url_for("static", filename="chart.umd.js") }}"></script>
+<script>
+const C = {{ chart|tojson }};
+const TARGET = {{ kpi.target|tojson }};
+const inr = v => '₹' + Number(v).toLocaleString('en-IN');
+const money = {ticks:{callback:v => v>=10000000 ? (v/10000000)+' Cr' : v>=100000 ? (v/100000)+' L' : v}};
+const opt = {responsive:true, maintainAspectRatio:false,
+  plugins:{tooltip:{callbacks:{label:c => ' ' + c.dataset.label + ': ' + inr(c.parsed.y ?? c.parsed)}}}};
+const colors = ['#2457d6','#22a559','#e69a1a','#d8444b','#7b5cd6','#14a3b8','#8a93a6'];
+if (window.Chart) {
+  new Chart(cCum, {type:'line', data:{labels:C.daily_labels, datasets:[
+    {label:'Cumulative revenue', data:C.cumulative, borderColor:colors[0], backgroundColor:'rgba(36,87,214,.1)', fill:true, tension:.2, pointRadius:0},
+    {label:'Target', data:C.daily_labels.map(()=>TARGET), borderColor:colors[3], borderDash:[6,4], pointRadius:0}]},
+    options:{...opt, scales:{y:money}}});
+  new Chart(cDaily, {type:'bar', data:{labels:C.daily_labels, datasets:[{label:'Revenue', data:C.daily, backgroundColor:colors[0]}]},
+    options:{...opt, plugins:{...opt.plugins, legend:{display:false}}, scales:{y:money}}});
+  new Chart(cEmp, {type:'bar', data:{labels:C.emp_labels, datasets:[
+    {label:'Target', data:C.emp_target, backgroundColor:'#c8d1e6'},
+    {label:'Achieved', data:C.emp_achieved, backgroundColor:colors[0]}]},
+    options:{...opt, scales:{y:money}}});
+  new Chart(cCat, {type:'doughnut', data:{labels:C.cat_labels, datasets:[{data:C.cat_values, backgroundColor:colors}]},
+    options:{responsive:true, maintainAspectRatio:false,
+      plugins:{tooltip:{callbacks:{label:c => ' ' + c.label + ': ' + inr(c.parsed)}}}}});
+}
+</script>
+{% endblock %}

@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+{% from "_macros.html" import period_picker %}
+{% block title %}Targets{% endblock %}
+{% block content %}
+{% set weekly = view.kind == 'weekly' %}
+<div class="bar">
+  <div class="grow"><h1>{{ 'Weekly' if weekly else 'Monthly' }} Targets</h1>
+    <p class="sub" style="margin:0">
+    {% if weekly %}Optional. Set a target only for weeks where it applies &mdash; leave a row blank to use the monthly target prorated by days.
+    {% else %}Set retail and wholesale revenue targets for {{ view.label }}{% endif %}</p></div>
+  {{ period_picker(view, 'targets') }}
+</div>
+{% if weekly %}<p class="muted" style="margin-top:-6px">{{ view.label }}</p>{% endif %}
+<form method="post" class="card tablewrap">
+  <input type="hidden" name="view" value="{{ view.kind }}">
+  <input type="hidden" name="{{ 'week' if weekly else 'month' }}" value="{{ view.key }}">
+  {% if emps %}
+  <table>
+    <tr><th>Employee</th><th>Channel</th><th>Manager</th><th style="width:190px">Retail target (&#8377;)</th>
+        <th style="width:190px">Wholesale target (&#8377;)</th><th class="num">{{ 'Effective target' if weekly else 'Total' }}</th></tr>
+    {% for e in emps %}
+    {% set t = tmap.get(e.id) %}{% set wt = wmap.get(e.id) %}{% set pr = pro.get(e.id) %}
+    <tr><td>{{ e.name }}</td><td><span class="badge b-none">{{ 'Retail (Showroom)' if e.channel == 'Retail' else e.channel }}</span></td><td class="muted">{{ e.manager.name if e.manager else '–' }}</td>
+      {% if weekly %}
+      <td>{% if e.channel in ['Retail', 'Both'] %}<input type="number" min="0" step="1000" name="retail_{{ e.id }}" value="{{ wt.retail_target|int if wt else '' }}" placeholder="{{ pr[0]|round|int if pr and pr[2] else '' }}">{% else %}<span class="muted">Not applicable</span>{% endif %}</td>
+      <td>{% if e.channel in ['Wholesale', 'Both'] %}<input type="number" min="0" step="1000" name="wholesale_{{ e.id }}" value="{{ wt.wholesale_target|int if wt else '' }}" placeholder="{{ pr[1]|round|int if pr and pr[2] else '' }}">{% else %}<span class="muted">Not applicable</span>{% endif %}</td>
+      <td class="num">{% if wt %}{{ wt.total|inr }}<div class="small">weekly target</div>
+        {% elif pr and pr[2] %}{{ (pr[0] + pr[1])|round|int|inr }}<div class="small">prorated from monthly</div>
+        {% else %}<span class="muted">No target</span>{% endif %}</td>
+      {% else %}
+      <td>{% if e.channel in ['Retail', 'Both'] %}<input type="number" min="0" step="1000" name="retail_{{ e.id }}" value="{{ t.retail_target|int if t else 0 }}">{% else %}<span class="muted">Not applicable</span>{% endif %}</td>
+      <td>{% if e.channel in ['Wholesale', 'Both'] %}<input type="number" min="0" step="1000" name="wholesale_{{ e.id }}" value="{{ t.wholesale_target|int if t else 0 }}">{% else %}<span class="muted">Not applicable</span>{% endif %}</td>
+      <td class="num">{{ t.total|inr if t else '–' }}</td>
+      {% endif %}
+    </tr>
+    {% endfor %}
+  </table>
+  <p><button class="btn">Save targets</button>
+  {% if weekly %}<span class="muted" style="margin-left:10px">Grey numbers show the prorated monthly target that applies if you leave a box blank.</span>{% endif %}</p>
+  {% else %}<div class="empty">No sales employees assigned to you.</div>{% endif %}
+</form>
+{% endblock %}

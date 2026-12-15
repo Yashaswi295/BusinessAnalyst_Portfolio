@@ -1,0 +1,50 @@
+{% extends "base.html" %}
+{% block title %}Registration status{% endblock %}
+{% block content %}
+<div class="card login" style="max-width:520px">
+  <h1>Registration status</h1>
+  {% if not found %}
+  <p class="sub">Enter the email and password you signed up with to see whether the Admin has approved your account.</p>
+  <form method="post">
+    <label>Email</label>
+    <input type="email" name="email" required autofocus>
+    <label>Password</label>
+    <input type="password" name="password" required>
+    <p><button class="btn" style="width:100%">Check status</button></p>
+  </form>
+  {% else %}
+  <p><b>{{ found.name }}</b> <span class="muted">· {{ found.email }}</span></p>
+  {% if found.status == 'pending' %}
+    <p><span class="badge b-warn">Pending</span></p>
+    <ol class="steps">
+      <li class="done"><span>1</span>Request submitted</li>
+      <li class="now"><span>2</span>Admin review (waiting)</li>
+      <li><span>3</span>You can sign in</li>
+    </ol>
+    <p class="muted">Your request is waiting for the Admin. You cannot sign in until it is approved.</p>
+  {% elif found.status == 'approved' and found.active %}
+    <p><span class="badge b-ok">Approved</span></p>
+    <ol class="steps">
+      <li class="done"><span>1</span>Request submitted</li>
+      <li class="done"><span>2</span>Admin approved</li>
+      <li class="done"><span>3</span>You can sign in</li>
+    </ol>
+    <div class="flash ok">Success - you can now access the system.</div>
+    <p><a class="btn" href="{{ url_for('login') }}">Sign in</a></p>
+  {% elif found.status == 'approved' %}
+    <p><span class="badge b-none">Inactive</span></p>
+    <p class="muted">This account was approved but has been deactivated. Please contact your Admin.</p>
+  {% else %}
+    <p><span class="badge b-bad">Not approved</span></p>
+    <ol class="steps">
+      <li class="done"><span>1</span>Request submitted</li>
+      <li class="bad"><span>2</span>Admin declined</li>
+      <li><span>3</span>No access</li>
+    </ol>
+    <div class="flash error">Your request was not approved.{% if found.review_note %} Reason: {{ found.review_note }}.{% endif %}
+      Please contact your Admin.</div>
+  {% endif %}
+  <p><a href="{{ url_for('registration_status') }}">Check another account</a> · <a href="{{ url_for('login') }}">Sign in</a></p>
+  {% endif %}
+</div>
+{% endblock %}

@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% block title %}Request submitted{% endblock %}
+{% block content %}
+<div class="card login" style="max-width:520px">
+  <h1>Request submitted</h1>
+  <p><span class="badge b-warn">Pending approval</span></p>
+  <p class="sub">Thanks, {{ u.name }}. Your account for <b>{{ u.email }}</b> has been created, but you
+    <b>cannot sign in yet</b>. An Admin must approve it first.</p>
+  <ol class="steps">
+    <li class="done"><span>1</span>Request submitted</li>
+    <li class="now"><span>2</span>Admin review (waiting)</li>
+    <li><span>3</span>You can sign in</li>
+  </ol>
+  <p class="muted">Check back later with <b>Check registration status</b> - it will say
+    "Approved - you can now access the system" once the Admin accepts your request.</p>
+  <p style="display:flex;gap:8px;flex-wrap:wrap">
+    <a class="btn" href="{{ url_for('registration_status') }}">Check registration status</a>
+    <a class="btn sec" href="{{ url_for('login') }}">Back to sign in</a></p>
+</div>
+{% endblock %}

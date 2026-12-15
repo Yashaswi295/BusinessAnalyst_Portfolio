@@ -1,0 +1,93 @@
+{% extends "base.html" %}
+{% block title %}Home{% endblock %}
+{% block content %}
+<div class="home">
+
+  {% if not user %}
+  <header class="h-top">
+    <span class="h-brand">Sales Performance</span>
+    <div class="h-links">
+      <a href="#features">Features</a><a href="#how">How it works</a><a href="#roles">Who uses it</a>
+    </div>
+    <span class="h-cta">
+      <a class="btn sec" href="{{ url_for('login') }}">Sign in</a>
+      <a class="btn" href="{{ url_for('register') }}">Create account</a>
+    </span>
+  </header>
+  {% endif %}
+
+  <section class="h-hero">
+    <div class="h-hero-text">
+      <span class="h-tag">Retail &amp; Wholesale · Electronics</span>
+      <h1>See what every salesperson, product and rupee is really doing.</h1>
+      <p>One place for daily sales reports, targets, revenue and performance, with the reasons behind every missed
+        target and a plan to fix it.</p>
+      <p class="h-actions">
+        {% if user %}
+          <a class="btn lg" href="{{ url_for('dashboard') }}">Go to Dashboard</a>
+          <span class="h-hello">Signed in as {{ user.name }} · {{ user.role_label }}</span>
+        {% else %}
+          <a class="btn lg" href="{{ url_for('login') }}">Sign in</a>
+          <a class="btn lg sec" href="{{ url_for('register') }}">Create account</a>
+        {% endif %}
+      </p>
+      {% if not user %}<p class="h-note">New accounts are reviewed by an Admin before you can sign in.</p>{% endif %}
+    </div>
+    <div class="h-hero-card" aria-hidden="true">
+      <div class="h-mini-title">Target vs achievement <i>sample view</i></div>
+      <div class="h-bar"><span>Retail</span><div><b style="width:92%"></b></div><em>92%</em></div>
+      <div class="h-bar"><span>Wholesale</span><div><b class="w" style="width:74%"></b></div><em>74%</em></div>
+      <div class="h-bar"><span>Accessories</span><div><b style="width:108%;max-width:100%"></b></div><em>108%</em></div>
+      <div class="h-mini-foot">Net of returns · monthly or weekly</div>
+    </div>
+  </section>
+
+  <section id="features">
+    <h2 class="h-h2">Everything in one system</h2>
+    <p class="h-sub">From the daily entry to the management report.</p>
+    <div class="h-grid">
+      <div class="h-card"><h3>Daily sales reports</h3><p>Employees log each sale by product, units and price. Revenue, MRP value and discount are worked out automatically.</p></div>
+      <div class="h-card"><h3>Targets</h3><p>Monthly targets with an optional weekly view, set separately for retail (showroom) and wholesale.</p></div>
+      <div class="h-card"><h3>Employee performance</h3><p>Achievement against target, net of returns, with clear status and a CSV export.</p></div>
+      <div class="h-card"><h3>Product sales analysis</h3><p>Revenue, units, margin and ABC class for every product and category.</p></div>
+      <div class="h-card"><h3>Best and slow-moving</h3><p>Spot the products that carry the business and the ones sitting in stock.</p></div>
+      <div class="h-card"><h3>Discount analysis</h3><p>See where discounts go over the policy limit and what they cost in margin.</p></div>
+      <div class="h-card"><h3>Return analysis</h3><p>Return rates by product and reason, deducted from the seller's revenue.</p></div>
+      <div class="h-card"><h3>Reasons and improvement plans</h3><p>Record why a target was missed and track the plan to recover, with status updates.</p></div>
+    </div>
+  </section>
+
+  <section id="how">
+    <h2 class="h-h2">How it works</h2>
+    <ol class="h-steps">
+      <li><span>1</span><b>Accounts</b><p>The Admin creates accounts, or approves people who sign up.</p></li>
+      <li><span>2</span><b>Daily entry</b><p>Sales employees record their sales and returns.</p></li>
+      <li><span>3</span><b>Targets and review</b><p>Managers set targets, note reasons and agree improvement plans.</p></li>
+      <li><span>4</span><b>Reports</b><p>Sales Head and Management read the dashboard and analysis pages.</p></li>
+    </ol>
+  </section>
+
+  <section id="roles">
+    <h2 class="h-h2">Who uses it</h2>
+    <p class="h-sub">Each person sees only what their job needs. Customers never log in.</p>
+    <div class="h-grid roles">
+      <div class="h-card"><h3>Sales Employee</h3><p>Enters daily sales and returns, and sees their own results.</p></div>
+      <div class="h-card"><h3>Sales Manager</h3><p>Sets targets and runs improvement plans for their own team.</p></div>
+      <div class="h-card"><h3>Sales Head</h3><p>Oversees all teams, and manages the product catalog.</p></div>
+      <div class="h-card"><h3>Management</h3><p>Views company-wide results and reports. View-only.</p></div>
+      <div class="h-card"><h3>Admin</h3><p>Creates and approves accounts, and keeps the data correct.</p></div>
+    </div>
+  </section>
+
+  <section class="h-end">
+    <h2>Ready to start?</h2>
+    {% if user %}
+      <a class="btn lg" href="{{ url_for('dashboard') }}">Go to Dashboard</a>
+    {% else %}
+      <a class="btn lg" href="{{ url_for('login') }}">Sign in</a>
+      <a class="btn lg sec" href="{{ url_for('register') }}">Create account</a>
+    {% endif %}
+  </section>
+
+</div>
+{% endblock %}

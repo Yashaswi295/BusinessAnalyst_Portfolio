@@ -1,0 +1,64 @@
+{% extends "base.html" %}
+{% from "_macros.html" import filter_bar with context %}
+{% block title %}Discount analysis{% endblock %}
+{% block content %}
+<div class="bar"><div class="grow"><h1>Discount Analysis</h1>
+  <p class="sub" style="margin:0">Discount = MRP value &minus; billed value. Policy limit is set per product (wholesale gets a few extra points).
+  {% if user.role == 'employee' %}&middot; your own sales{% elif user.role == 'manager' %}&middot; your team{% endif %}</p></div></div>
+{{ filter_bar(per, channel, category) }}
+
+{% if not total.n %}<div class="card empty">No product sales in this period.</div>{% else %}
+<div class="grid g4">
+  <div class="card kpi"><div class="label">Discount given</div><div class="value">{{ total.disc|inr }}</div><div class="note">on {{ total.mrp|inr }} of MRP value</div></div>
+  <div class="card kpi"><div class="label">Average discount</div><div class="value">{{ '%.1f'|format(avg) }}%</div><div class="note">{{ total.n }} sale lines</div></div>
+  <div class="card kpi"><div class="label">Above policy</div><div class="value">{{ total.over }} <span class="small">({{ '%.0f'|format(total.over / total.n * 100) }}%)</span></div><div class="note">{{ total.excess|inr }} excess discount</div></div>
+  {% if show_cost %}<div class="card kpi"><div class="label">Sold below cost</div><div class="value">{{ total.below }}</div><div class="note">lines billed under cost price</div></div>{% endif %}
+</div>
+
+<div class="grid g3">
+  <div class="card"><h2>Average discount by employee</h2><div class="chartbox"><canvas id="cEmp"></canvas></div></div>
+  <div class="card"><h2>Average discount by category</h2><div class="chartbox"><canvas id="cCat"></canvas></div></div>
+  <div class="card"><h2>Deals by discount size</h2><div class="chartbox"><canvas id="cBuck"></canvas></div></div>
+</div>
+
+<div class="card tablewrap"><h2>By employee</h2>
+  <table><tr><th>Employee</th><th class="num">Sale lines</th><th class="num">Billed value</th><th class="num">Discount given</th><th class="num">Avg disc %</th><th class="num">vs average</th><th class="num">Above policy</th>{% if show_cost %}<th class="num">Below cost</th>{% endif %}</tr>
+  {% for e in emp_t %}{% set diff = e.pct - avg %}
+  <tr><td>{{ e.name }}</td><td class="num">{{ e.n }}</td><td class="num">{{ e.rev|inr }}</td><td class="num">{{ e.disc|inr }}</td>
+    <td class="num"><b>{{ '%.1f'|format(e.pct) }}%</b></td>
+    <td class="num {{ 'neg' if diff > 2 else ('pos' if diff < -2 else '') }}">{{ '%+.1f'|format(diff) }} pts</td>
+    <td class="num">{{ e.over }}</td>{% if show_cost %}<td class="num">{{ e.below }}</td>{% endif %}</tr>
+  {% endfor %}</table></div>
+
+<div class="grid g3">
+  <div class="card tablewrap"><h2>By category</h2><table><tr><th>Category</th><th class="num">Discount</th><th class="num">Avg %</th></tr>
+    {% for c in cat_t %}<tr><td>{{ c.name }}</td><td class="num">{{ c.disc|inr }}</td><td class="num">{{ '%.1f'|format(c.pct) }}%</td></tr>{% endfor %}</table></div>
+  <div class="card tablewrap"><h2>By channel</h2><table><tr><th>Channel</th><th class="num">Discount</th><th class="num">Avg %</th><th class="num">Above policy</th></tr>
+    {% for c in ch_t %}<tr><td>{{ c.name }}</td><td class="num">{{ c.disc|inr }}</td><td class="num">{{ '%.1f'|format(c.pct) }}%</td><td class="num">{{ c.over }}</td></tr>{% endfor %}</table></div>
+  <div class="card tablewrap"><h2>Most discounted products</h2><table><tr><th>Product</th><th class="num">Discount</th><th class="num">Avg %</th></tr>
+    {% for c in prod_t %}<tr><td>{{ c.name }}</td><td class="num">{{ c.disc|inr }}</td><td class="num">{{ '%.1f'|format(c.pct) }}%</td></tr>{% endfor %}</table></div>
+</div>
+
+<div class="card tablewrap"><h2>Flagged deals ({{ n_flagged }}{% if n_flagged > 25 %}, showing the 25 largest{% endif %})</h2>
+  {% if flagged %}
+  <table><tr><th>Date</th><th>Employee</th><th>Product</th><th>Customer</th><th>Channel</th><th class="num">Units</th><th class="num">MRP value</th><th class="num">Billed</th><th class="num">Disc %</th><th class="num">Limit</th><th>Flag</th></tr>
+  {% for f in flagged %}{% set l = f.l %}
+  <tr><td class="nw">{{ l.date.strftime('%d %b') }}</td><td>{{ l.user.name }}</td><td>{{ l.product.name }}</td><td>{{ l.customer_name or '-' }}</td><td>{{ l.channel }}</td>
+    <td class="num">{{ l.units }}</td><td class="num">{{ l.mrp_value|inr }}</td><td class="num">{{ l.revenue|inr }}</td>
+    <td class="num neg">{{ '%.1f'|format(f.dp) }}%</td><td class="num">{{ '%.0f'|format(f.limit) }}%</td>
+    <td>{% if f.over %}<span class="badge b-warn">Over policy</span> {% endif %}{% if f.below %}<span class="badge b-bad">Below cost</span>{% endif %}</td></tr>
+  {% endfor %}</table>
+  {% else %}<div class="empty">No deals broke the discount policy in this period.</div>{% endif %}
+</div>
+{% include "_chart_boot.html" %}
+<script>
+const C = {{ chart|tojson }};
+const pct = {responsive:true, maintainAspectRatio:false, plugins:{legend:{display:false}, tooltip:{callbacks:{label:c=>' '+c.parsed.y+'%'}}},
+  scales:{y:{ticks:{callback:v=>v+'%'}, beginAtZero:true}}};
+mk('cEmp', {type:'bar', data:{labels:C.emp_labels, datasets:[{data:C.emp_values, backgroundColor:C.emp_values.map(v=>v>C.avg*1.25?COLORS[3]:COLORS[0])}]}, options:pct});
+mk('cCat', {type:'bar', data:{labels:C.cat_labels, datasets:[{data:C.cat_values, backgroundColor:COLORS[4]}]}, options:pct});
+mk('cBuck', {type:'bar', data:{labels:C.b_labels, datasets:[{data:C.b_values, backgroundColor:COLORS[2]}]},
+  options:{responsive:true, maintainAspectRatio:false, plugins:{legend:{display:false}, tooltip:{callbacks:{label:c=>' '+c.parsed.y+' sale lines'}}}, scales:{y:{beginAtZero:true}}}});
+</script>
+{% endif %}
+{% endblock %}
